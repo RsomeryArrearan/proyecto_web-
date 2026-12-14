@@ -1,0 +1,1 @@
+var r=[`Huancayo Centro`,`El Tambo`,`Chilca`,`Pilcomayo`];export{r as t};

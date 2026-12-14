@@ -1,0 +1,82 @@
+{
+  "hash": "4d8f7e09",
+  "configHash": "ec469fde",
+  "lockfileHash": "99c10957",
+  "browserHash": "5c7f0b08",
+  "optimized": {
+    "@angular/common": {
+      "src": "../../../../../../../node_modules/@angular/common/fesm2022/common.mjs",
+      "file": "@angular_common.js",
+      "fileHash": "cd6505b9",
+      "needsInterop": false
+    },
+    "@angular/common/http": {
+      "src": "../../../../../../../node_modules/@angular/common/fesm2022/http.mjs",
+      "file": "@angular_common_http.js",
+      "fileHash": "26d61d28",
+      "needsInterop": false
+    },
+    "@angular/core": {
+      "src": "../../../../../../../node_modules/@angular/core/fesm2022/core.mjs",
+      "file": "@angular_core.js",
+      "fileHash": "38aeac37",
+      "needsInterop": false
+    },
+    "@angular/forms": {
+      "src": "../../../../../../../node_modules/@angular/forms/fesm2022/forms.mjs",
+      "file": "@angular_forms.js",
+      "fileHash": "14ea4b6a",
+      "needsInterop": false
+    },
+    "@angular/platform-browser": {
+      "src": "../../../../../../../node_modules/@angular/platform-browser/fesm2022/platform-browser.mjs",
+      "file": "@angular_platform-browser.js",
+      "fileHash": "862a9949",
+      "needsInterop": false
+    },
+    "@angular/router": {
+      "src": "../../../../../../../node_modules/@angular/router/fesm2022/router.mjs",
+      "file": "@angular_router.js",
+      "fileHash": "f8ada4fe",
+      "needsInterop": false
+    },
+    "leaflet": {
+      "src": "../../../../../../../node_modules/leaflet/dist/leaflet-src.js",
+      "file": "leaflet.js",
+      "fileHash": "39d7320f",
+      "needsInterop": true
+    },
+    "rxjs": {
+      "src": "../../../../../../../node_modules/rxjs/dist/esm5/index.js",
+      "file": "rxjs.js",
+      "fileHash": "22080798",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "_xhr-chunk-COzexh_4": {
+      "file": "_xhr-chunk-COzexh_4.js",
+      "isDynamicEntry": false
+    },
+    "common-Zouuhzv-": {
+      "file": "common-Zouuhzv-.js",
+      "isDynamicEntry": false
+    },
+    "core-D03jk9RK": {
+      "file": "core-D03jk9RK.js",
+      "isDynamicEntry": false
+    },
+    "esm5-Doa4YBQt": {
+      "file": "esm5-Doa4YBQt.js",
+      "isDynamicEntry": false
+    },
+    "http-BeLiIxbn": {
+      "file": "http-BeLiIxbn.js",
+      "isDynamicEntry": false
+    },
+    "platform-browser-CmWXRXs1": {
+      "file": "platform-browser-CmWXRXs1.js",
+      "isDynamicEntry": false
+    }
+  }
+}
