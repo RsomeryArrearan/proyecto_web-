@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from starlette.datastructures import UploadFile as StarletteUploadFile
 
 from database import (
+    CATEGORY_STYLE_MAP,
     CORS_ORIGINS,
     CRITICAL_COST_THRESHOLD,
     DB_NAME,
@@ -28,6 +29,7 @@ from database import (
     init_database,
     row_to_dict,
     rows_to_dicts,
+    serialize_value,
     verify_password,
 )
 from schemas import (
@@ -44,31 +46,40 @@ from schemas import (
 _DEFAULT_IMAGE_URL = "/assets/incidencia-default.jpg"
 _ALLOWED_MIME_TYPES = {"image/png", "image/jpeg", "image/jpg"}
 _bearer_scheme = HTTPBearer(auto_error=False)
+_INCIDENCIA_OPENAPI_EXTRA = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "application/json": {
+                "schema": IncidenciaPayload.model_json_schema(),
+            }
+        },
+    }
+}
 
 _INCIDENCIA_SELECT = """
 SELECT
-    i.id,
-    i.titulo,
-    i.referencia,
-    i.referencia AS descripcion,
-    i.distrito,
-    i.categoria_id,
+    r.id,
+    r.titulo,
+    r.descripcion AS referencia,
+    r.descripcion,
+    r.distrito,
+    r.categoria_id,
     c.nombre AS categoria_nombre,
-    i.costo_estimado,
-    i.costo_estimado AS monto,
-    i.latitud,
-    i.longitud,
-    i.estado,
-    i.prioridad,
-    COALESCE(NULLIF(LTRIM(RTRIM(i.imagen_url)), N''), N'/assets/incidencia-default.jpg') AS imagen_url,
-    i.usuario_id,
+    r.monto AS costo_estimado,
+    r.monto,
+    r.latitud,
+    r.longitud,
+    r.estado,
+    COALESCE(NULLIF(LTRIM(RTRIM(r.imagen_url)), ''), '/assets/incidencia-default.jpg') AS imagen_url,
+    r.usuario_id,
     u.nombre AS usuario_nombre,
     u.email AS usuario_email,
-    i.created_at,
-    i.created_at AS fecha_registro
-FROM dbo.Incidencias i
-INNER JOIN dbo.Categorias c ON c.id = i.categoria_id
-INNER JOIN dbo.Usuarios u ON u.id = i.usuario_id
+    r.fecha_registro AS created_at,
+    r.fecha_registro
+FROM dbo.Registros r
+INNER JOIN dbo.Categorias c ON c.id = r.categoria_id
+INNER JOIN dbo.Usuarios u ON u.id = r.usuario_id
 """
 
 
@@ -111,7 +122,7 @@ def _fetch_user_by_id(conn: pyodbc.Connection, user_id: int) -> dict[str, Any] |
     cursor = conn.cursor()
     cursor.execute(
         """
-        SELECT id, nombre, email, distrito, verificado
+        SELECT id, nombre, email, fecha_registro
         FROM dbo.Usuarios
         WHERE id = ?
         """,
@@ -124,8 +135,9 @@ def _fetch_user_by_id(conn: pyodbc.Connection, user_id: int) -> dict[str, Any] |
         "id": int(row.id),
         "nombre": str(row.nombre),
         "email": str(row.email),
-        "distrito": str(row.distrito),
-        "verificado": bool(row.verificado),
+        "distrito": "Huancayo Centro",
+        "verificado": True,
+        "fecha_registro": serialize_value(row.fecha_registro),
     }
 
 
@@ -170,12 +182,14 @@ def _format_incidencia(row: dict[str, Any], request: Request) -> IncidenciaOut:
         row["imagen_url"] = f"{base_url}/{raw_img}"
     else:
         row["imagen_url"] = raw_img
+    monto_val = float(row.get("monto") or row.get("costo_estimado") or 0.0)
+    row["prioridad"] = "Crítica" if monto_val >= CRITICAL_COST_THRESHOLD else "Normal"
     return IncidenciaOut(**row)
 
 
 def _fetch_incidencia_by_id(conn: pyodbc.Connection, item_id: int) -> dict[str, Any] | None:
     cursor = conn.cursor()
-    cursor.execute(f"{_INCIDENCIA_SELECT} WHERE i.id = ?", (item_id,))
+    cursor.execute(f"{_INCIDENCIA_SELECT} WHERE r.id = ?", (item_id,))
     row = cursor.fetchone()
     if row is None:
         return None
@@ -190,12 +204,6 @@ def _ensure_categoria_exists(conn: pyodbc.Connection, categoria_id: int) -> None
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"La categoría con id={categoria_id} no existe.",
         )
-
-
-def _resolve_prioridad(costo_estimado: float, explicit: str | None) -> str:
-    if explicit in {"Crítica", "Normal"}:
-        return explicit
-    return "Crítica" if costo_estimado >= CRITICAL_COST_THRESHOLD else "Normal"
 
 
 def _detect_image_extension(content: bytes, content_type: str | None) -> str:
@@ -367,11 +375,11 @@ def register_user(
     password_hash = hash_password(payload.password)
     cursor.execute(
         """
-        INSERT INTO dbo.Usuarios (nombre, email, password_hash, distrito, verificado)
-        OUTPUT INSERTED.id, INSERTED.nombre, INSERTED.email, INSERTED.distrito, INSERTED.verificado
-        VALUES (?, ?, ?, ?, 1)
+        INSERT INTO dbo.Usuarios (nombre, email, password_hash)
+        OUTPUT INSERTED.id, INSERTED.nombre, INSERTED.email, INSERTED.fecha_registro
+        VALUES (?, ?, ?)
         """,
-        (payload.nombre, payload.email, password_hash, payload.distrito),
+        (payload.nombre, payload.email, password_hash),
     )
     row = cursor.fetchone()
     conn.commit()
@@ -380,8 +388,9 @@ def register_user(
         "id": int(row.id),
         "nombre": str(row.nombre),
         "email": str(row.email),
-        "distrito": str(row.distrito),
-        "verificado": bool(row.verificado),
+        "distrito": payload.distrito,
+        "verificado": True,
+        "fecha_registro": serialize_value(row.fecha_registro),
     }
     token = create_access_token(user_data)
 
@@ -407,7 +416,7 @@ def login_user(
     cursor = conn.cursor()
     cursor.execute(
         """
-        SELECT id, nombre, email, password_hash, distrito, verificado
+        SELECT id, nombre, email, password_hash, fecha_registro
         FROM dbo.Usuarios
         WHERE LOWER(email) = ?
         """,
@@ -425,8 +434,9 @@ def login_user(
         "id": int(row.id),
         "nombre": str(row.nombre),
         "email": str(row.email),
-        "distrito": str(row.distrito),
-        "verificado": bool(row.verificado),
+        "distrito": "Huancayo Centro",
+        "verificado": True,
+        "fecha_registro": serialize_value(row.fecha_registro),
     }
     token = create_access_token(user_data)
 
@@ -463,13 +473,23 @@ def list_categorias(conn: pyodbc.Connection = Depends(get_db)) -> list[Categoria
     cursor = conn.cursor()
     cursor.execute(
         """
-        SELECT id, nombre, icono, color
+        SELECT id, nombre, descripcion
         FROM dbo.Categorias
         ORDER BY id ASC
         """
     )
     rows = rows_to_dicts(cursor, cursor.fetchall())
-    return [CategoriaOut(**row) for row in rows]
+    result: list[CategoriaOut] = []
+    for row in rows:
+        style = CATEGORY_STYLE_MAP.get(str(row["nombre"]), {})
+        result.append(
+            CategoriaOut(
+                **row,
+                icono=style.get("icono"),
+                color=style.get("color"),
+            )
+        )
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -496,28 +516,28 @@ def list_items(
     params: list[Any] = []
 
     if categoria_id is not None:
-        conditions.append("i.categoria_id = ?")
+        conditions.append("r.categoria_id = ?")
         params.append(categoria_id)
 
     if distrito and distrito.strip() and distrito.strip().lower() != "all":
-        conditions.append("i.distrito = ?")
+        conditions.append("r.distrito = ?")
         params.append(distrito.strip())
 
     if usuario_id is not None:
-        conditions.append("i.usuario_id = ?")
+        conditions.append("r.usuario_id = ?")
         params.append(usuario_id)
 
     if estado and estado.strip() and estado.strip().lower() != "all":
-        conditions.append("LOWER(i.estado) = ?")
+        conditions.append("LOWER(r.estado) = ?")
         params.append(estado.strip().lower())
 
     if q and q.strip():
         like_term = f"%{q.strip()}%"
-        conditions.append("(i.titulo LIKE ? OR i.referencia LIKE ?)")
+        conditions.append("(r.titulo LIKE ? OR r.descripcion LIKE ?)")
         params.extend([like_term, like_term])
 
     where_clause = f" WHERE {' AND '.join(conditions)}" if conditions else ""
-    sql = f"{_INCIDENCIA_SELECT}{where_clause} ORDER BY i.created_at DESC, i.id DESC"
+    sql = f"{_INCIDENCIA_SELECT}{where_clause} ORDER BY r.fecha_registro DESC, r.id DESC"
 
     cursor = conn.cursor()
     cursor.execute(sql, params)
@@ -551,6 +571,7 @@ def get_item(
     status_code=status.HTTP_201_CREATED,
     tags=["Incidencias"],
     summary="Crear incidencia vecinal (multipart/form-data o JSON)",
+    openapi_extra=_INCIDENCIA_OPENAPI_EXTRA,
 )
 async def create_item(
     request: Request,
@@ -582,29 +603,29 @@ async def create_item(
         stored_image_path = await _save_uploaded_image(uploaded_file)
 
     final_cost = float(validated.costo_estimado or 0.0)
-    final_prioridad = _resolve_prioridad(final_cost, validated.prioridad)
+    final_estado = validated.estado or "Activo"
 
     cursor = conn.cursor()
     try:
         cursor.execute(
             """
-            INSERT INTO dbo.Incidencias (
-                titulo, referencia, distrito, categoria_id, costo_estimado,
-                latitud, longitud, estado, prioridad, imagen_url, usuario_id
+            INSERT INTO dbo.Registros (
+                titulo, categoria_id, distrito, descripcion, monto,
+                latitud, longitud, imagen_url, estado, usuario_id
             )
             OUTPUT INSERTED.id
-            VALUES (?, ?, ?, ?, ?, ?, ?, N'Activo', ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 validated.titulo,
-                validated.referencia,
-                validated.distrito,
                 validated.categoria_id,
+                validated.distrito,
+                validated.referencia,
                 round(final_cost, 2),
                 round(validated.latitud, 6),
                 round(validated.longitud, 6),
-                final_prioridad,
                 stored_image_path,
+                final_estado,
                 owner_id,
             ),
         )
@@ -625,6 +646,7 @@ async def create_item(
     response_model=IncidenciaOut,
     tags=["Incidencias"],
     summary="Actualizar incidencia existente (multipart/form-data o JSON)",
+    openapi_extra=_INCIDENCIA_OPENAPI_EXTRA,
 )
 async def update_item(
     item_id: int,
@@ -652,37 +674,34 @@ async def update_item(
         replaced_image = True
 
     final_cost = float(validated.costo_estimado or 0.0)
-    final_prioridad = _resolve_prioridad(final_cost, validated.prioridad)
     final_estado = validated.estado or str(existing["estado"])
 
     cursor = conn.cursor()
     try:
         cursor.execute(
             """
-            UPDATE dbo.Incidencias
+            UPDATE dbo.Registros
             SET titulo = ?,
-                referencia = ?,
-                distrito = ?,
                 categoria_id = ?,
-                costo_estimado = ?,
+                distrito = ?,
+                descripcion = ?,
+                monto = ?,
                 latitud = ?,
                 longitud = ?,
-                estado = ?,
-                prioridad = ?,
-                imagen_url = ?
+                imagen_url = ?,
+                estado = ?
             WHERE id = ?
             """,
             (
                 validated.titulo,
-                validated.referencia,
-                validated.distrito,
                 validated.categoria_id,
+                validated.distrito,
+                validated.referencia,
                 round(final_cost, 2),
                 round(validated.latitud, 6),
                 round(validated.longitud, 6),
-                final_estado,
-                final_prioridad,
                 new_image_path,
+                final_estado,
                 item_id,
             ),
         )
@@ -724,7 +743,7 @@ def update_item_estado(
 
     cursor = conn.cursor()
     cursor.execute(
-        "UPDATE dbo.Incidencias SET estado = ? WHERE id = ?",
+        "UPDATE dbo.Registros SET estado = ? WHERE id = ?",
         (payload.estado, item_id),
     )
     conn.commit()
@@ -756,7 +775,7 @@ def delete_item(
     old_image_path = str(existing["imagen_url"])
 
     cursor = conn.cursor()
-    cursor.execute("DELETE FROM dbo.Incidencias WHERE id = ?", (item_id,))
+    cursor.execute("DELETE FROM dbo.Registros WHERE id = ?", (item_id,))
     conn.commit()
 
     _delete_local_upload(old_image_path)

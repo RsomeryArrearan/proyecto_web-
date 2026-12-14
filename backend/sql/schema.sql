@@ -1,66 +1,60 @@
--- Script de referencia para SQL Server (WankaAlerta)
--- El backend también crea automáticamente la BD, tablas y datos semilla al iniciar.
+-- Script de referencia para SQL Server (WankaAlertaDB - 3FN)
+-- El script principal versionable se encuentra en database/wankaalerta_3fn.sql
 
-IF DB_ID('WankaAlerta') IS NULL
+IF DB_ID(N'WankaAlertaDB') IS NULL
 BEGIN
-    CREATE DATABASE [WankaAlerta];
+    CREATE DATABASE [WankaAlertaDB];
 END
 GO
 
-USE [WankaAlerta];
+USE [WankaAlertaDB];
 GO
 
-IF OBJECT_ID('dbo.Categorias', 'U') IS NULL
-BEGIN
-    CREATE TABLE dbo.Categorias (
-        id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
-        nombre NVARCHAR(100) NOT NULL UNIQUE,
-        icono NVARCHAR(80) NULL,
-        color NVARCHAR(20) NULL
-    );
-END
-GO
-
-IF OBJECT_ID('dbo.Usuarios', 'U') IS NULL
+IF OBJECT_ID(N'dbo.Usuarios', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.Usuarios (
         id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
-        nombre NVARCHAR(120) NOT NULL,
-        email NVARCHAR(180) NOT NULL UNIQUE,
-        password_hash NVARCHAR(255) NOT NULL,
-        distrito NVARCHAR(80) NOT NULL CONSTRAINT DF_Usuarios_Distrito DEFAULT N'Huancayo Centro',
-        verificado BIT NOT NULL CONSTRAINT DF_Usuarios_Verificado DEFAULT 1,
-        created_at DATETIME2 NOT NULL CONSTRAINT DF_Usuarios_CreatedAt DEFAULT SYSUTCDATETIME()
+        nombre VARCHAR(100) NOT NULL,
+        email VARCHAR(120) NOT NULL UNIQUE,
+        password_hash CHAR(64) NOT NULL,
+        fecha_registro DATETIME NOT NULL CONSTRAINT DF_Usuarios_FechaRegistro DEFAULT GETDATE()
     );
 END
 GO
 
-IF OBJECT_ID('dbo.Incidencias', 'U') IS NULL
+IF OBJECT_ID(N'dbo.Categorias', N'U') IS NULL
 BEGIN
-    CREATE TABLE dbo.Incidencias (
+    CREATE TABLE dbo.Categorias (
         id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
-        titulo NVARCHAR(160) NOT NULL,
-        referencia NVARCHAR(255) NOT NULL,
-        distrito NVARCHAR(80) NOT NULL,
+        nombre VARCHAR(80) NOT NULL UNIQUE,
+        descripcion VARCHAR(255) NULL
+    );
+END
+GO
+
+IF OBJECT_ID(N'dbo.Registros', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Registros (
+        id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        titulo VARCHAR(150) NOT NULL,
         categoria_id INT NOT NULL,
-        costo_estimado DECIMAL(12, 2) NOT NULL CONSTRAINT DF_Incidencias_Costo DEFAULT 0,
-        latitud DECIMAL(9, 6) NOT NULL,
-        longitud DECIMAL(9, 6) NOT NULL,
-        estado NVARCHAR(20) NOT NULL CONSTRAINT DF_Incidencias_Estado DEFAULT N'Activo',
-        prioridad NVARCHAR(20) NOT NULL CONSTRAINT DF_Incidencias_Prioridad DEFAULT N'Normal',
-        imagen_url NVARCHAR(500) NULL,
+        distrito VARCHAR(60) NOT NULL,
+        descripcion VARCHAR(500) NOT NULL,
+        monto DECIMAL(10,2) NOT NULL CHECK (monto >= 0),
+        latitud DECIMAL(9,6) NOT NULL,
+        longitud DECIMAL(9,6) NOT NULL,
+        imagen_url VARCHAR(300) NULL,
+        estado VARCHAR(20) NOT NULL CONSTRAINT DF_Registros_Estado DEFAULT 'Activo',
         usuario_id INT NOT NULL,
-        created_at DATETIME2 NOT NULL CONSTRAINT DF_Incidencias_CreatedAt DEFAULT SYSUTCDATETIME(),
-        CONSTRAINT FK_Incidencias_Categorias FOREIGN KEY (categoria_id) REFERENCES dbo.Categorias(id),
-        CONSTRAINT FK_Incidencias_Usuarios FOREIGN KEY (usuario_id) REFERENCES dbo.Usuarios(id),
-        CONSTRAINT CK_Incidencias_Estado CHECK (estado IN (N'Activo', N'Resuelto')),
-        CONSTRAINT CK_Incidencias_Prioridad CHECK (prioridad IN (N'Crítica', N'Normal')),
-        CONSTRAINT CK_Incidencias_Costo CHECK (costo_estimado >= 0)
+        fecha_registro DATETIME NOT NULL CONSTRAINT DF_Registros_FechaRegistro DEFAULT GETDATE(),
+        CONSTRAINT FK_Registros_Categorias FOREIGN KEY (categoria_id) REFERENCES dbo.Categorias(id),
+        CONSTRAINT FK_Registros_Usuarios FOREIGN KEY (usuario_id) REFERENCES dbo.Usuarios(id),
+        CONSTRAINT CK_Registros_Estado CHECK (estado IN ('Activo', 'Resuelto'))
     );
 
-    CREATE INDEX IX_Incidencias_CategoriaId ON dbo.Incidencias(categoria_id);
-    CREATE INDEX IX_Incidencias_Distrito ON dbo.Incidencias(distrito);
-    CREATE INDEX IX_Incidencias_UsuarioId ON dbo.Incidencias(usuario_id);
-    CREATE INDEX IX_Incidencias_CreatedAt ON dbo.Incidencias(created_at DESC);
+    CREATE INDEX IX_Registros_CategoriaId ON dbo.Registros(categoria_id);
+    CREATE INDEX IX_Registros_Distrito ON dbo.Registros(distrito);
+    CREATE INDEX IX_Registros_UsuarioId ON dbo.Registros(usuario_id);
+    CREATE INDEX IX_Registros_FechaRegistro ON dbo.Registros(fecha_registro DESC);
 END
 GO

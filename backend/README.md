@@ -4,10 +4,10 @@ Backend REST 100% sincronizado con el frontend Angular (`frontend/`) para la pla
 
 ## Estructura modular
 
-- `database.py`: Conexión `pyodbc` a SQL Server, inicialización automática de BD `WankaAlerta`, tablas 3FN (`Categorias`, `Usuarios`, `Incidencias`), seed inicial y funciones SHA-256 (`hash_password`, `verify_password`) + JWT HS256.
+- `database.py`: Conexión `pyodbc` a SQL Server (`DESKTOP-I8FB8KB\SQLEXPRESS01` / `WankaAlertaDB`), inicialización automática de BD `WankaAlertaDB`, tablas 3FN (`Usuarios`, `Categorias`, `Registros`), seed inicial y funciones SHA-256 (`hash_password`, `verify_password`) + JWT HS256.
 - `schemas.py`: Modelos Pydantic v2 con validaciones de correo, distritos del Valle del Mantaro, coordenadas geográficas (`latitud`, `longitud`) y montos no negativos.
 - `main.py`: API RESTful FastAPI, CORS para `localhost:4200` / `127.0.0.1:4200` y montaje estático `/uploads`.
-- `sql/schema.sql`: Script SQL Server 3FN de referencia.
+- `../database/wankaalerta_3fn.sql`: Script SQL Server 3FN completo con datos semilla.
 
 ## Ejecución
 
@@ -30,10 +30,10 @@ Documentación interactiva:
 
 ## Usuarios de prueba (Seed)
 
-Contraseña para todos: `wanka123` (almacenada con hash SHA-256)
-- `carlos@wankaalerta.pe` (Carlos Mendoza — Huancayo Centro)
-- `lucia@wankaalerta.pe` (Lucía Paredes — El Tambo)
-- `marco@wankaalerta.pe` (Marco Quispe — Pilcomayo)
+Contraseña para todos: `123456` (almacenada con hash SHA-256 `8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92`)
+- `carlos@wankaalerta.pe` (Carlos Mendoza)
+- `lucia@wankaalerta.pe` (Lucía Paredes)
+- `marco@wankaalerta.pe` (Marco Quispe)
 
 ## Endpoints principales
 
