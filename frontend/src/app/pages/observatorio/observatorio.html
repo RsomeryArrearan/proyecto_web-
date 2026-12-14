@@ -1,0 +1,143 @@
+<div class="container py-4">
+  <!-- Título y pill derecho con total de incidencias activas -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold text-dark mb-1">Observatorio Vecinal</h1>
+      <p class="text-secondary mb-0">
+        Analítica ciudadana y mapa georreferenciado de incidencias en Huancayo y el Valle del
+        Mantaro.
+      </p>
+    </div>
+    <span class="badge-estado-activo fs-6 px-3 py-2">
+      <i class="bi bi-exclamation-triangle me-1"></i>
+      {{ totalActivas() }} incidencias activas
+    </span>
+  </div>
+
+  <!-- Fila superior de 2 tarjetas -->
+  <div class="row g-4 mb-4">
+    <!-- Izquierda: Incidencias por Categoría -->
+    <div class="col-lg-6">
+      <div class="wanka-card p-4 h-100">
+        <h2 class="h5 fw-bold text-dark mb-4">Incidencias por Categoría</h2>
+
+        @if (loading()) {
+          <div class="text-center py-4 text-secondary small">Cargando métricas...</div>
+        } @else {
+          <div class="d-flex flex-column gap-3">
+            @for (cat of statsPorCategoria(); track cat.nombre) {
+              <div>
+                <div class="d-flex justify-content-between align-items-center small mb-1">
+                  <span class="fw-semibold text-dark">{{ cat.nombre }}</span>
+                  <span class="text-secondary">
+                    {{ cat.total }} reportes ({{ cat.porcentaje }}%)
+                  </span>
+                </div>
+                <div class="progress progress-wanka">
+                  <div
+                    class="progress-bar rounded-pill"
+                    role="progressbar"
+                    [style.width.%]="cat.porcentaje"
+                    [style.background-color]="cat.color"
+                    [attr.aria-valuenow]="cat.porcentaje"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                  ></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Derecha: Distribución por Distrito -->
+    <div class="col-lg-6">
+      <div class="wanka-card p-4 h-100">
+        <h2 class="h5 fw-bold text-dark mb-4">Distribución por Distrito</h2>
+
+        @if (loading()) {
+          <div class="text-center py-4 text-secondary small">Cargando métricas...</div>
+        } @else {
+          <div class="d-flex flex-column gap-3">
+            @for (dist of statsPorDistrito(); track dist.nombre) {
+              <div>
+                <div class="d-flex justify-content-between align-items-center small mb-1">
+                  <span class="fw-semibold text-dark">
+                    <i class="bi bi-geo-alt text-primary me-1"></i>{{ dist.nombre }}
+                  </span>
+                  <span class="text-secondary">
+                    {{ dist.total }} reportes •
+                    <strong class="text-success">{{ dist.porcentajeResueltos }}% resueltos</strong>
+                  </span>
+                </div>
+                <div class="progress progress-wanka">
+                  <div
+                    class="progress-bar bg-success rounded-pill"
+                    role="progressbar"
+                    [style.width.%]="dist.porcentajeResueltos"
+                    [attr.aria-valuenow]="dist.porcentajeResueltos"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                  ></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Tarjeta inferior: Mapa General de Incidencias Activas -->
+  <div class="wanka-card p-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+      <h2 class="h5 fw-bold text-dark mb-0">Mapa General de Incidencias Activas</h2>
+
+      <!-- Leyenda superior -->
+      <div class="d-flex flex-wrap align-items-center gap-3 small fw-semibold">
+        <span class="d-inline-flex align-items-center gap-1">
+          <span class="legend-dot bg-danger"></span> Crítica
+        </span>
+        <span class="d-inline-flex align-items-center gap-1">
+          <span class="legend-dot bg-warning"></span> Activa
+        </span>
+        <span class="d-inline-flex align-items-center gap-1">
+          <span class="legend-dot bg-success"></span> Resuelta
+        </span>
+      </div>
+    </div>
+
+    <div #mapContainer class="observatorio-map w-100 rounded-3 border"></div>
+
+    <!-- Resumen inferior al hacer clic en un marcador -->
+    @if (selectedIncidencia(); as sel) {
+      <div class="mt-3 p-3 rounded-3 border bg-light d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="fw-bold text-dark">{{ sel.titulo }}</span>
+            <span
+              [class]="sel.estado === 'Resuelto' ? 'badge-estado-resuelto' : 'badge-estado-activo'"
+            >
+              {{ sel.estado }}
+            </span>
+          </div>
+          <p class="small text-secondary mb-0">
+            <i class="bi bi-geo-alt me-1 text-primary"></i>{{ sel.distrito }} •
+            {{ sel.categoria_nombre }} • {{ sel.referencia }} •
+            <strong class="text-dark">S/ {{ sel.costo_estimado | number: '1.2-2' }}</strong>
+          </p>
+        </div>
+
+        <a routerLink="/incidencias" class="btn btn-sm btn-wanka-primary px-3">
+          Ver en catálogo
+        </a>
+      </div>
+    } @else {
+      <p class="small text-secondary mt-3 mb-0">
+        <i class="bi bi-info-circle me-1 text-primary"></i>
+        Haz clic en cualquier marcador del mapa para ver el resumen detallado del reporte.
+      </p>
+    }
+  </div>
+</div>

@@ -1,0 +1,113 @@
+<div class="app-shell d-flex flex-column min-vh-100">
+  @if (!isLoginView()) {
+    <!-- Navbar Superior Fijo -->
+    <nav class="navbar navbar-expand-lg bg-white border-bottom fixed-top wanka-navbar">
+      <div class="container">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark" routerLink="/inicio">
+          <span class="brand-pin-badge">
+            <i class="bi bi-geo-alt-fill"></i>
+          </span>
+          <span>WankaAlerta</span>
+        </a>
+
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#wankaNavbarNav"
+          aria-controls="wankaNavbarNav"
+          aria-expanded="false"
+          aria-label="Menú de navegación"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="wankaNavbarNav">
+          <ul class="navbar-nav mx-auto my-2 my-lg-0 gap-1">
+            <li class="nav-item">
+              <a
+                class="nav-link wanka-nav-link"
+                routerLink="/inicio"
+                routerLinkActive="wanka-nav-active"
+              >
+                Inicio
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link wanka-nav-link"
+                routerLink="/reportar"
+                routerLinkActive="wanka-nav-active"
+              >
+                Reportar Incidencia
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link wanka-nav-link"
+                routerLink="/incidencias"
+                routerLinkActive="wanka-nav-active"
+              >
+                Catálogo de Alertas
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link wanka-nav-link"
+                routerLink="/observatorio"
+                routerLinkActive="wanka-nav-active"
+              >
+                Observatorio
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link wanka-nav-link"
+                routerLink="/perfil"
+                routerLinkActive="wanka-nav-active"
+              >
+                Mis Reportes
+              </a>
+            </li>
+          </ul>
+
+          <div class="d-flex align-items-center gap-2">
+            @if (isLoggedIn()) {
+              <span class="small fw-semibold text-dark px-2">
+                <i class="bi bi-person-circle text-primary me-1"></i>
+                {{ currentUser()?.nombre }}
+              </span>
+              <button
+                type="button"
+                class="btn btn-sm btn-wanka-neutral px-3"
+                (click)="cerrarSesion()"
+              >
+                Cerrar Sesión
+              </button>
+            } @else {
+              <a routerLink="/login" class="btn btn-sm btn-wanka-primary px-3 py-2">
+                Iniciar Sesión
+              </a>
+            }
+          </div>
+        </div>
+      </div>
+    </nav>
+  }
+
+  <main class="flex-grow-1" [class.main-with-navbar]="!isLoginView()">
+    <router-outlet />
+  </main>
+
+  @if (!isLoginView()) {
+    <!-- Footer Fijo -->
+    <footer class="bg-white border-top py-3 mt-auto">
+      <div
+        class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-2 small text-secondary"
+      >
+        <span>WankaAlerta - Plataforma Vecinal de Huancayo y el Valle del Mantaro</span>
+        <span>Colaboración ciudadana transparente - 2026</span>
+      </div>
+    </footer>
+  }
+</div>

@@ -1,0 +1,23 @@
+.upload-dropzone {
+  border: 2px dashed #cbd5e1;
+  background-color: #f8fafc;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.upload-dropzone:hover {
+  border-color: #0056d2;
+  background-color: #ebf3ff;
+}
+
+.preview-img {
+  max-height: 180px;
+  object-fit: cover;
+}
+
+.map-box {
+  height: 360px;
+  min-height: 360px;
+}

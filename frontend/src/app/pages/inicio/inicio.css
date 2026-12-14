@@ -1,0 +1,39 @@
+.alerta-cintillo {
+  background-color: #fff1f2;
+  border: 1px solid #fecdd3;
+}
+
+.hero-image-col {
+  min-height: 290px;
+}
+
+.kpi-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+.kpi-blue {
+  background-color: #ebf3ff;
+  color: #0056d2;
+}
+
+.kpi-green {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.kpi-amber {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.kpi-indigo {
+  background-color: #ede9fe;
+  color: #6d28d9;
+}

@@ -1,0 +1,106 @@
+<div
+  #modalEl
+  class="modal fade"
+  id="detalleIncidenciaModal"
+  tabindex="-1"
+  aria-labelledby="detalleIncidenciaLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+      @if (incidencia) {
+        <div class="modal-header border-bottom px-4 py-3 bg-white">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h5 class="modal-title fw-bold mb-0" id="detalleIncidenciaLabel">
+              Detalle de Incidencia
+            </h5>
+            <span
+              [class]="
+                incidencia.estado === 'Resuelto' ? 'badge-estado-resuelto' : 'badge-estado-activo'
+              "
+            >
+              {{ incidencia.estado }}
+            </span>
+            @if (incidencia.prioridad === 'Crítica' && incidencia.estado !== 'Resuelto') {
+              <span class="badge-alerta-critica">Alerta Crítica</span>
+            }
+          </div>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Cerrar"
+          ></button>
+        </div>
+
+        <div class="modal-body p-4 bg-white">
+          <div class="row g-4">
+            <div class="col-md-5">
+              <img
+                [src]="incidencia.imagen_url || '/assets/incidencia-default.jpg'"
+                [alt]="incidencia.titulo"
+                (error)="onImgError($event)"
+                class="w-100 rounded-3 object-fit-cover border"
+                style="height: 210px"
+              />
+
+              <div class="mt-3 d-flex flex-column gap-2 small">
+                <div>
+                  <span class="text-secondary d-block">Distrito y Categoría</span>
+                  <span class="fw-semibold text-dark">
+                    <i class="bi bi-geo-alt text-primary me-1"></i>{{ incidencia.distrito }} •
+                    <i class="bi bi-tag text-primary ms-1 me-1"></i
+                    >{{ incidencia.categoria_nombre }}
+                  </span>
+                </div>
+
+                <div>
+                  <span class="text-secondary d-block">Referencia / Dirección</span>
+                  <span class="fw-medium text-dark">{{ incidencia.referencia }}</span>
+                </div>
+
+                <div class="d-flex justify-content-between pt-2 border-top">
+                  <div>
+                    <span class="text-secondary d-block">Presupuesto Estimado</span>
+                    <span class="fw-bold text-primary fs-6">
+                      S/ {{ incidencia.costo_estimado | number: '1.2-2' }}
+                    </span>
+                  </div>
+                  <div class="text-end">
+                    <span class="text-secondary d-block">Coordenadas GPS</span>
+                    <span class="fw-medium font-monospace text-dark">
+                      {{ incidencia.latitud | number: '1.4-4' }},
+                      {{ incidencia.longitud | number: '1.4-4' }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-7">
+              <h5 class="fw-bold text-dark mb-2">{{ incidencia.titulo }}</h5>
+              <p class="text-secondary small mb-3">
+                <i class="bi bi-person-check me-1"></i>
+                Reportado por {{ incidencia.usuario_nombre || 'Vecino de Huancayo' }}
+                <span class="mx-1">•</span>
+                {{ incidencia.created_at | date: 'dd/MM/yyyy HH:mm' }}
+              </p>
+
+              <div
+                #mapContainer
+                class="w-100 rounded-3 border"
+                style="height: 265px; min-height: 265px"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer border-top bg-light px-4 py-3">
+          <button type="button" class="btn btn-wanka-neutral px-4" data-bs-dismiss="modal">
+            Cerrar
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</div>

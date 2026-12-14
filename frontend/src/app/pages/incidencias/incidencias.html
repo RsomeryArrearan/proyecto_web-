@@ -1,0 +1,174 @@
+<div class="container py-4">
+  <!-- Encabezado y contador derecho -->
+  <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold text-dark mb-1">Catálogo de Alertas Vecinales</h1>
+      <p class="text-secondary mb-0">
+        Explora, filtra y supervisa los reportes ciudadanos registrados en Huancayo y el Valle del
+        Mantaro.
+      </p>
+    </div>
+    <span class="wanka-pill-blue">
+      Mostrando {{ filtradas().length }} de {{ incidencias().length }} reportes
+    </span>
+  </div>
+
+  <!-- Barra blanca de filtros con 3 controles -->
+  <div class="wanka-card p-3 p-md-4 mb-4">
+    <div class="row g-3">
+      <div class="col-md-5">
+        <label for="buscarIncidencia" class="form-label small fw-semibold text-secondary mb-1">
+          Buscar incidencia
+        </label>
+        <div class="input-group">
+          <span class="input-group-text bg-white border-end-0 text-secondary">
+            <i class="bi bi-search"></i>
+          </span>
+          <input
+            id="buscarIncidencia"
+            type="text"
+            class="form-control border-start-0 ps-0"
+            placeholder="Buscar por título o calle..."
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)"
+          />
+        </div>
+      </div>
+
+      <div class="col-md-4">
+        <label for="filtroCategoria" class="form-label small fw-semibold text-secondary mb-1">
+          Categoría
+        </label>
+        <select
+          id="filtroCategoria"
+          class="form-select"
+          [ngModel]="selectedCategoria()"
+          (ngModelChange)="selectedCategoria.set($event)"
+        >
+          <option value="all">Todas las categorías</option>
+          @for (cat of categorias(); track cat.id) {
+            <option [value]="cat.id">{{ cat.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-md-3">
+        <label for="filtroDistrito" class="form-label small fw-semibold text-secondary mb-1">
+          Distrito
+        </label>
+        <select
+          id="filtroDistrito"
+          class="form-select"
+          [ngModel]="selectedDistrito()"
+          (ngModelChange)="selectedDistrito.set($event)"
+        >
+          <option value="all">Todos los distritos</option>
+          @for (d of distritos; track d) {
+            <option [value]="d">{{ d }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger rounded-3 d-flex align-items-center gap-2 mb-4">
+      <i class="bi bi-exclamation-circle-fill"></i>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- Cuadrícula de 3 tarjetas por fila -->
+  @if (loading()) {
+    <div class="text-center py-5 text-secondary">
+      <div class="spinner-border text-primary mb-2" role="status"></div>
+      <p class="small mb-0">Cargando catálogo de alertas...</p>
+    </div>
+  } @else if (filtradas().length === 0) {
+    <div class="wanka-card p-5 text-center">
+      <i class="bi bi-inbox fs-1 text-secondary d-block mb-2"></i>
+      <h2 class="h5 fw-bold text-dark">No se encontraron reportes</h2>
+      <p class="text-secondary small mb-3">
+        Ajusta los filtros de búsqueda o registra una nueva incidencia vecinal.
+      </p>
+      <a routerLink="/reportar" class="btn btn-wanka-primary px-4">Reportar Incidencia</a>
+    </div>
+  } @else {
+    <div class="row g-4">
+      @for (item of filtradas(); track item.id) {
+        <div class="col-12 col-md-6 col-lg-4">
+          <article class="wanka-card wanka-card-hover h-100 d-flex flex-column overflow-hidden">
+            <img
+              [src]="item.imagen_url || '/assets/incidencia-default.jpg'"
+              [alt]="item.titulo"
+              (error)="onImgError($event)"
+              class="incidencia-img"
+            />
+
+            <div class="p-3 p-md-4 d-flex flex-column flex-grow-1">
+              <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                <h2 class="h6 fw-bold text-dark mb-0">{{ item.titulo }}</h2>
+                <span
+                  class="flex-shrink-0"
+                  [class]="
+                    item.estado === 'Resuelto' ? 'badge-estado-resuelto' : 'badge-estado-activo'
+                  "
+                >
+                  {{ item.estado }}
+                </span>
+              </div>
+
+              <div class="small text-secondary d-flex flex-column gap-1 mb-3">
+                <div>
+                  <i class="bi bi-geo-alt text-primary me-1"></i>
+                  <span class="fw-medium text-dark">{{ item.distrito }}</span>
+                  <span class="mx-1">•</span>
+                  <i class="bi bi-tag text-primary me-1"></i>
+                  <span>{{ item.categoria_nombre }}</span>
+                </div>
+                <div class="font-monospace">
+                  <i class="bi bi-crosshair text-primary me-1"></i>
+                  {{ item.latitud | number: '1.4-4' }}, {{ item.longitud | number: '1.4-4' }}
+                </div>
+                <div class="fw-semibold text-dark mt-1">
+                  Presupuesto: S/ {{ item.costo_estimado | number: '1.2-2' }}
+                </div>
+              </div>
+
+              <!-- Fila inferior con 3 botones -->
+              <div class="mt-auto pt-3 border-top d-flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-wanka-primary flex-grow-1"
+                  (click)="verDetalle(item)"
+                >
+                  Ver en Mapa / Detalle
+                </button>
+                <a
+                  [routerLink]="['/reportar', item.id]"
+                  class="btn btn-sm btn-wanka-neutral px-3"
+                >
+                  Editar
+                </a>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-wanka-danger-soft px-3"
+                  [disabled]="deletingId() === item.id"
+                  (click)="eliminarIncidencia(item)"
+                >
+                  @if (deletingId() === item.id) {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                  } @else {
+                    Eliminar
+                  }
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<app-detalle-modal [incidencia]="selectedIncidencia()" />

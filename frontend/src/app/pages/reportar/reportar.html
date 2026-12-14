@@ -1,0 +1,236 @@
+<div class="container py-4">
+  <div class="mb-4">
+    <h1 class="h3 fw-bold text-dark mb-1">
+      {{ isEditMode() ? 'Editar Incidencia' : 'Reportar Nueva Incidencia' }}
+    </h1>
+    <p class="text-secondary mb-0">
+      Completa los detalles del problema vecinal y marca su ubicación exacta en Huancayo o el Valle
+      del Mantaro.
+    </p>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger rounded-3 d-flex align-items-center gap-2 mb-4">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success rounded-3 d-flex align-items-center gap-2 mb-4">
+      <i class="bi bi-check-circle-fill"></i>
+      <span>{{ successMessage() }}</span>
+    </div>
+  }
+
+  @if (loadingData()) {
+    <div class="text-center py-5">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="text-secondary small mt-2">Cargando datos de la incidencia...</p>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <div class="row g-4 align-items-stretch">
+        <!-- Tarjeta Izquierda: 1. Detalles de la Incidencia -->
+        <div class="col-lg-6">
+          <div class="wanka-card p-4 h-100">
+            <h2 class="h5 fw-bold text-dark mb-4">1. Detalles de la Incidencia</h2>
+
+            <div class="mb-3">
+              <label for="titulo" class="form-label fw-semibold small text-dark">
+                Título de la incidencia
+              </label>
+              <input
+                id="titulo"
+                type="text"
+                formControlName="titulo"
+                class="form-control"
+                placeholder="Ej. Bache profundo frente al parque central"
+                [class.is-invalid]="form.controls.titulo.invalid && form.controls.titulo.touched"
+              />
+              @if (form.controls.titulo.invalid && form.controls.titulo.touched) {
+                <div class="invalid-feedback">
+                  El título es obligatorio (mínimo 5 caracteres).
+                </div>
+              }
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-sm-6">
+                <label for="categoria_id" class="form-label fw-semibold small text-dark">
+                  Categoría
+                </label>
+                <select
+                  id="categoria_id"
+                  formControlName="categoria_id"
+                  class="form-select"
+                  [class.is-invalid]="
+                    form.controls.categoria_id.invalid && form.controls.categoria_id.touched
+                  "
+                >
+                  <option value="" disabled>Selecciona una categoría</option>
+                  @for (cat of categorias(); track cat.id) {
+                    <option [value]="cat.id">{{ cat.nombre }}</option>
+                  }
+                </select>
+                @if (form.controls.categoria_id.invalid && form.controls.categoria_id.touched) {
+                  <div class="invalid-feedback">Selecciona una categoría.</div>
+                }
+              </div>
+
+              <div class="col-sm-6">
+                <label for="distrito" class="form-label fw-semibold small text-dark">
+                  Distrito
+                </label>
+                <select
+                  id="distrito"
+                  formControlName="distrito"
+                  class="form-select"
+                  [class.is-invalid]="
+                    form.controls.distrito.invalid && form.controls.distrito.touched
+                  "
+                >
+                  @for (d of distritos; track d) {
+                    <option [value]="d">{{ d }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="referencia" class="form-label fw-semibold small text-dark">
+                Referencia / Dirección
+              </label>
+              <input
+                id="referencia"
+                type="text"
+                formControlName="referencia"
+                class="form-control"
+                placeholder="Ej. Av. Ferrocarril cuadra 8, esquina con Jr. Mantaro"
+                [class.is-invalid]="
+                  form.controls.referencia.invalid && form.controls.referencia.touched
+                "
+              />
+              @if (form.controls.referencia.invalid && form.controls.referencia.touched) {
+                <div class="invalid-feedback">Ingresa la dirección o referencia exacta.</div>
+              }
+            </div>
+
+            <div class="mb-3">
+              <label for="costo_estimado" class="form-label fw-semibold small text-dark">
+                Costo Estimado (S/)
+              </label>
+              <input
+                id="costo_estimado"
+                type="number"
+                min="0"
+                step="0.01"
+                formControlName="costo_estimado"
+                class="form-control"
+                placeholder="Ej. 2500"
+                [class.is-invalid]="
+                  form.controls.costo_estimado.invalid && form.controls.costo_estimado.touched
+                "
+              />
+              @if (form.controls.costo_estimado.invalid && form.controls.costo_estimado.touched) {
+                <div class="invalid-feedback">Ingresa un monto estimado válido (mayor o igual a 0).</div>
+              }
+            </div>
+
+            <div>
+              <label class="form-label fw-semibold small text-dark">
+                Subir Fotografía de Evidencia
+              </label>
+              <label for="evidenciaFile" class="upload-dropzone d-block text-center p-4 rounded-3">
+                @if (imagePreview()) {
+                  <div class="position-relative">
+                    <img
+                      [src]="imagePreview()"
+                      alt="Vista previa de evidencia"
+                      class="img-fluid rounded-3 mb-2 preview-img"
+                    />
+                    <div class="d-flex justify-content-center gap-2 mt-2">
+                      <span class="small text-primary fw-semibold">Cambiar fotografía</span>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger py-0 px-2"
+                        (click)="$event.preventDefault(); clearImage()"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  </div>
+                } @else {
+                  <i class="bi bi-cloud-arrow-up fs-2 text-primary d-block mb-2"></i>
+                  <span class="fw-semibold text-dark d-block">
+                    Haz clic para subir fotografía de evidencia
+                  </span>
+                  <span class="small text-secondary">Formatos permitidos: PNG o JPEG</span>
+                }
+              </label>
+              <input
+                id="evidenciaFile"
+                type="file"
+                accept="image/png, image/jpeg"
+                class="d-none"
+                (change)="onFileSelected($event)"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta Derecha: 2. Mapa de Ubicación (Huancayo) -->
+        <div class="col-lg-6">
+          <div class="wanka-card p-4 h-100 d-flex flex-column">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <h2 class="h5 fw-bold text-dark mb-0">2. Mapa de Ubicación (Huancayo)</h2>
+              <span class="wanka-pill-blue">
+                <i class="bi bi-cursor-fill"></i>
+                Haz clic en el mapa
+              </span>
+            </div>
+
+            <div #mapContainer class="map-box w-100 rounded-3 border mb-3"></div>
+
+            <div class="row g-3 mb-4">
+              <div class="col-6">
+                <label for="latitud" class="form-label fw-semibold small text-dark">Latitud</label>
+                <input
+                  id="latitud"
+                  type="text"
+                  formControlName="latitud"
+                  class="form-control bg-light font-monospace"
+                  readonly
+                />
+              </div>
+              <div class="col-6">
+                <label for="longitud" class="form-label fw-semibold small text-dark">Longitud</label>
+                <input
+                  id="longitud"
+                  type="text"
+                  formControlName="longitud"
+                  class="form-control bg-light font-monospace"
+                  readonly
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              class="btn btn-wanka-primary w-100 py-2 fs-6 mt-auto"
+              [disabled]="submitting()"
+            >
+              @if (submitting()) {
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                Guardando reporte...
+              } @else {
+                <i class="bi bi-send-check me-2"></i>
+                {{ isEditMode() ? 'Guardar Cambios' : 'Publicar Reporte' }}
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  }
+</div>

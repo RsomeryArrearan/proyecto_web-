@@ -1,0 +1,156 @@
+<div class="container py-4">
+  <!-- Tarjeta superior de perfil -->
+  @if (usuario(); as user) {
+    <section class="wanka-card p-4 mb-4">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-4">
+        <div class="d-flex align-items-center gap-3">
+          <div class="profile-avatar">{{ iniciales() }}</div>
+          <div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+              <h1 class="h4 fw-bold text-dark mb-0">{{ user.nombre }}</h1>
+              <span class="wanka-pill-blue">
+                <i class="bi bi-patch-check-fill"></i>
+                Vecino Verificado
+              </span>
+            </div>
+            <p class="text-secondary small mb-0">
+              <i class="bi bi-envelope me-1"></i>{{ user.email }}
+            </p>
+          </div>
+        </div>
+
+        <!-- 3 contadores grandes a la derecha -->
+        <div class="d-flex flex-wrap gap-4 text-center">
+          <div class="px-2">
+            <div class="h2 fw-bold text-dark mb-0">{{ totalPublicados() }}</div>
+            <span class="small text-secondary fw-medium">Publicados</span>
+          </div>
+          <div class="px-2 border-start ps-4">
+            <div class="h2 fw-bold text-warning-emphasis mb-0">{{ totalActivos() }}</div>
+            <span class="small text-secondary fw-medium">Activos</span>
+          </div>
+          <div class="px-2 border-start ps-4">
+            <div class="h2 fw-bold text-success mb-0">{{ totalResueltos() }}</div>
+            <span class="small text-secondary fw-medium">Resueltos</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- Encabezado Mis Reportes Publicados -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <h2 class="h4 fw-bold text-dark mb-0">Mis Reportes Publicados</h2>
+    <a routerLink="/reportar" class="btn btn-wanka-primary px-4"> + Nuevo Reporte </a>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger rounded-3 d-flex align-items-center gap-2 mb-4">
+      <i class="bi bi-exclamation-circle-fill"></i>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- Cuadrícula de 3 tarjetas por fila -->
+  @if (loading()) {
+    <div class="text-center py-5 text-secondary">
+      <div class="spinner-border text-primary mb-2" role="status"></div>
+      <p class="small mb-0">Cargando tus reportes...</p>
+    </div>
+  } @else if (misReportes().length === 0) {
+    <div class="wanka-card p-5 text-center">
+      <i class="bi bi-clipboard2-plus fs-1 text-primary d-block mb-2"></i>
+      <h3 class="h5 fw-bold text-dark">Aún no has publicado reportes</h3>
+      <p class="text-secondary small mb-3">
+        Contribuye con tu barrio reportando una incidencia en Huancayo o el Valle del Mantaro.
+      </p>
+      <a routerLink="/reportar" class="btn btn-wanka-primary px-4">+ Nuevo Reporte</a>
+    </div>
+  } @else {
+    <div class="row g-4">
+      @for (item of misReportes(); track item.id) {
+        <div class="col-12 col-md-6 col-lg-4">
+          <article class="wanka-card wanka-card-hover h-100 d-flex flex-column overflow-hidden">
+            <img
+              [src]="item.imagen_url || '/assets/incidencia-default.jpg'"
+              [alt]="item.titulo"
+              (error)="onImgError($event)"
+              class="incidencia-img"
+            />
+
+            <div class="p-3 p-md-4 d-flex flex-column flex-grow-1">
+              <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                <h3 class="h6 fw-bold text-dark mb-0">{{ item.titulo }}</h3>
+                <span
+                  class="flex-shrink-0"
+                  [class]="
+                    item.estado === 'Resuelto' ? 'badge-estado-resuelto' : 'badge-estado-activo'
+                  "
+                >
+                  {{ item.estado }}
+                </span>
+              </div>
+
+              <div class="small text-secondary d-flex flex-column gap-1 mb-3">
+                <div>
+                  <i class="bi bi-geo-alt text-primary me-1"></i>
+                  <span class="fw-medium text-dark">{{ item.distrito }}</span>
+                  <span class="mx-1">•</span>
+                  <span>{{ item.categoria_nombre }}</span>
+                </div>
+                <div class="font-monospace">
+                  <i class="bi bi-crosshair text-primary me-1"></i>
+                  {{ item.latitud | number: '1.4-4' }}, {{ item.longitud | number: '1.4-4' }}
+                </div>
+                <div class="fw-semibold text-dark mt-1">
+                  Presupuesto: S/ {{ item.costo_estimado | number: '1.2-2' }}
+                </div>
+              </div>
+
+              <!-- Botones inferiores -->
+              <div class="mt-auto pt-3 border-top d-flex flex-wrap gap-2">
+                @if (item.estado === 'Resuelto') {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-secondary bg-light text-secondary border flex-grow-1"
+                    disabled
+                  >
+                    Resuelto
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-wanka-success-soft flex-grow-1"
+                    [disabled]="busyId() === item.id"
+                    (click)="marcarResuelto(item)"
+                  >
+                    @if (busyId() === item.id) {
+                      <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    }
+                    Marcar como Resuelto
+                  </button>
+                }
+
+                <a
+                  [routerLink]="['/reportar', item.id]"
+                  class="btn btn-sm btn-wanka-neutral px-3"
+                >
+                  Editar
+                </a>
+
+                <button
+                  type="button"
+                  class="btn btn-sm btn-wanka-danger-soft px-3"
+                  [disabled]="busyId() === item.id"
+                  (click)="eliminarReporte(item)"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      }
+    </div>
+  }
+</div>

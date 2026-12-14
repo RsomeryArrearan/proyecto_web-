@@ -1,0 +1,193 @@
+<div class="container py-4">
+  <!-- Cintillo superior rosado suave -->
+  <div
+    class="alerta-cintillo rounded-3 px-3 py-2 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2"
+  >
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <span class="badge-alerta-critica">Alerta Crítica</span>
+      <span class="small fw-medium text-danger-emphasis">
+        @if (alertaCritica(); as alerta) {
+          {{ alerta.titulo }} — {{ alerta.distrito }}
+        } @else {
+          Monitoreo activo de incidencias vecinales en Huancayo y el Valle del Mantaro
+        }
+      </span>
+    </div>
+    <a routerLink="/incidencias" class="small fw-semibold text-danger text-decoration-none">
+      Ver en catálogo &gt;
+    </a>
+  </div>
+
+  <!-- Tarjeta Hero dividida en 2 -->
+  <section class="wanka-card overflow-hidden mb-4">
+    <div class="row g-0 align-items-stretch">
+      <div class="col-lg-6 p-4 p-md-5 d-flex flex-column justify-content-center">
+        <div class="mb-3">
+          <span class="wanka-pill-blue">
+            <i class="bi bi-geo-alt-fill"></i>
+            Huancayo y Valle del Mantaro
+          </span>
+        </div>
+
+        <h1 class="display-6 fw-bold text-dark lh-sm mb-3">
+          Cuidemos juntos nuestro barrio en el Valle del Mantaro
+        </h1>
+
+        <p class="text-secondary mb-4">
+          Reporta baches, fallas de alumbrado público, puntos de residuos o incidencias vecinales con
+          ubicación exacta en el mapa y seguimiento transparente del presupuesto estimado.
+        </p>
+
+        <div class="d-flex flex-wrap gap-3">
+          <a routerLink="/reportar" class="btn btn-wanka-primary px-4 py-2">
+            Reportar un Problema
+          </a>
+          <a routerLink="/incidencias" class="btn btn-wanka-outline px-4 py-2">
+            Ver Alertas del Barrio
+          </a>
+        </div>
+      </div>
+
+      <div class="col-lg-6 hero-image-col">
+        <img
+          src="/assets/huancayo-hero.jpg"
+          alt="Panorámica de Huancayo y el Valle del Mantaro"
+          class="w-100 h-100 object-fit-cover"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- Sección Resumen Comunitario -->
+  <section class="mb-5">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h2 class="h5 fw-bold text-dark mb-0">Resumen Comunitario</h2>
+      <a routerLink="/observatorio" class="small fw-semibold text-primary text-decoration-none">
+        Ir al Observatorio &gt;
+      </a>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="wanka-card p-3 p-md-4 h-100 d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-secondary small d-block mb-1">Reportes Totales</span>
+            <span class="h3 fw-bold text-dark mb-0">{{ totalReportes() }}</span>
+          </div>
+          <div class="kpi-icon kpi-blue">
+            <i class="bi bi-clipboard-data"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="wanka-card p-3 p-md-4 h-100 d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-secondary small d-block mb-1">Casos Resueltos</span>
+            <span class="h3 fw-bold text-dark mb-0">{{ casosResueltos() }}</span>
+          </div>
+          <div class="kpi-icon kpi-green">
+            <i class="bi bi-check-circle"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="wanka-card p-3 p-md-4 h-100 d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-secondary small d-block mb-1">Presupuesto Estimado S/</span>
+            <span class="h3 fw-bold text-dark mb-0">
+              S/ {{ presupuestoEstimado() | number: '1.0-0' }}
+            </span>
+          </div>
+          <div class="kpi-icon kpi-amber">
+            <i class="bi bi-cash-stack"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="wanka-card p-3 p-md-4 h-100 d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-secondary small d-block mb-1">Distritos Activos</span>
+            <span class="h3 fw-bold text-dark mb-0">{{ distritosActivos() }}</span>
+          </div>
+          <div class="kpi-icon kpi-indigo">
+            <i class="bi bi-geo-alt"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sección Alertas Recientes del Barrio -->
+  <section>
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h2 class="h5 fw-bold text-dark mb-0">Alertas Recientes del Barrio</h2>
+      <a routerLink="/incidencias" class="small fw-semibold text-primary text-decoration-none">
+        Ver todas las alertas &gt;
+      </a>
+    </div>
+
+    @if (loading()) {
+      <div class="text-center py-5 text-secondary">
+        <div class="spinner-border text-primary mb-2" role="status"></div>
+        <p class="small mb-0">Cargando alertas recientes...</p>
+      </div>
+    } @else {
+      <div class="row g-4">
+        @for (item of recientes(); track item.id) {
+          <div class="col-12 col-md-4">
+            <article class="wanka-card wanka-card-hover h-100 d-flex flex-column overflow-hidden">
+              <img
+                [src]="item.imagen_url || '/assets/incidencia-default.jpg'"
+                [alt]="item.titulo"
+                (error)="onImgError($event)"
+                class="incidencia-img"
+              />
+
+              <div class="p-3 p-md-4 d-flex flex-column flex-grow-1">
+                <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                  <h3 class="h6 fw-bold text-dark mb-0">{{ item.titulo }}</h3>
+                  <span
+                    class="flex-shrink-0"
+                    [class]="
+                      item.estado === 'Resuelto' ? 'badge-estado-resuelto' : 'badge-estado-activo'
+                    "
+                  >
+                    {{ item.estado }}
+                  </span>
+                </div>
+
+                <p class="small text-secondary mb-2">
+                  <i class="bi bi-geo-alt me-1 text-primary"></i>{{ item.distrito }} •
+                  {{ item.categoria_nombre }}
+                </p>
+
+                <p class="small text-secondary font-monospace mb-3">
+                  {{ item.latitud | number: '1.4-4' }}, {{ item.longitud | number: '1.4-4' }} •
+                  <strong class="text-dark">S/ {{ item.costo_estimado | number: '1.0-0' }}</strong>
+                </p>
+
+                <div
+                  class="mt-auto pt-3 border-top d-flex align-items-center justify-content-between gap-2"
+                >
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-wanka-primary px-3"
+                    (click)="verDetalle(item)"
+                  >
+                    Ver en Mapa / Detalle
+                  </button>
+                  <span class="small text-secondary">{{ tiempoRelativo(item.created_at) }}</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        }
+      </div>
+    }
+  </section>
+</div>
+
+<app-detalle-modal [incidencia]="selectedIncidencia()" />

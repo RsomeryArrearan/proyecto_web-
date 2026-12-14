@@ -1,0 +1,17 @@
+.progress-wanka {
+  height: 10px;
+  background-color: #eef2f6;
+  border-radius: 999px;
+}
+
+.observatorio-map {
+  height: 410px;
+  min-height: 410px;
+}
+
+.legend-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+}
